@@ -1,0 +1,60 @@
+EXPERIMENT-9
+Aim: To design and train reinforcement learning agents to play games and achieve high score.
+Theory: 
+Reinforcement Learning (RL) is a branch of machine learning in which an agent learns to make decisions by interacting with an environment. The agent observes the current state, performs an action, and receives a reward or penalty based on the outcome. Through repeated interactions, it learns a policy that maximizes the cumulative reward over time. The main components of reinforcement learning are the agent, environment, state, action, reward, and policy.
+Q-Learning is a model-free, value-based reinforcement learning algorithm that learns the expected future rewards of taking an action in a particular state. It maintains a Q-table containing state-action values and updates them using the Bellman equation. The learning process involves exploration, where the agent tries different actions, and exploitation, where it selects actions with the highest learned Q-values. The balance between these behaviours is controlled using an exploration rate.
+In this experiment, an agent learns to navigate a FrozenLake environment by moving across a grid to reach a destination while avoiding holes. Successful navigation provides a positive reward, while falling into a hole or failing to reach the goal results in an unsuccessful episode. Through repeated training episodes, the agent improves its decision-making policy and learns an effective path. Its performance can be evaluated using the average reward and success rate across multiple episodes.
+Code:
+import gymnasium as gym
+import numpy as np
+import matplotlib.pyplot as plt
+
+env_id=input("Enter environment (default FrozenLake-v1): ").strip() or "FrozenLake-v1"
+env=gym.make(env_id)
+states=env.observation_space.n
+actions=env.action_space.n
+
+episodes=20000
+alpha=0.1
+gamma=0.99
+epsilon=1.0
+epsilon_min=0.01
+decay=0.9995
+
+q=np.zeros((states,actions))
+rewards=[]
+
+for episode in range(episodes):
+    state,_=env.reset()
+    total=0
+    done=False
+    while not done:
+        if np.random.random()<epsilon:
+            action=env.action_space.sample()
+        else:
+            action=np.argmax(q[state])
+        next_state,reward,terminated,truncated,_=env.step(action)
+        done=terminated or truncated
+        q[state,action]+=alpha*(reward+gamma*np.max(q[next_state])*(not done)-q[state,action])
+        state=next_state
+        total+=reward
+
+    rewards.append(total)
+    epsilon=max(epsilon_min,epsilon*decay)
+
+window=max(1,episodes//100)
+avg_rewards=np.convolve(rewards,np.ones(window)/window,mode="valid")
+print("Success Rate:",np.mean(rewards[-1000:])*100,"%")
+print("Average Reward:",np.mean(rewards[-1000:]))
+
+plt.plot(avg_rewards)
+plt.xlabel("Episode")
+plt.ylabel("Average Reward")
+plt.title("Q-Learning Training Performance")
+plt.show()
+
+env.close()
+
+Output:
+
+Learning Outcomes:

@@ -1,0 +1,108 @@
+EXPERIMENT-3
+Aim: To process large scale dataset using Spark Distributed computing capabilities and run Machine Learning algorithms on them
+Theory: 
+Apache Spark is an open-source distributed computing framework designed to process large-scale datasets efficiently. It divides data and computational tasks into smaller parts and distributes them across multiple processing units. This allows large volumes of data to be processed faster than traditional single-machine approaches. Spark also provides fault tolerance and in-memory processing, making it suitable for data-intensive applications.
+Spark supports various data processing operations through its DataFrame and RDD abstractions. RDDs provide distributed and fault-tolerant data processing, while DataFrames provide a structured way to work with large datasets. Spark can perform operations such as filtering, transformation, aggregation, and analysis in a distributed manner.
+Spark MLlib is the machine learning library provided by Apache Spark. It supports several machine learning algorithms for classification, regression, clustering, and other tasks. These algorithms can operate on distributed datasets, allowing machine learning models to be trained on large amounts of data.
+Distributed machine learning involves dividing the data and computational workload across available resources. This reduces the processing burden on a single system and makes it possible to work with datasets that may be too large or computationally expensive for conventional processing methods. Model performance can be evaluated using measures such as accuracy and confusion matrices for classification problems.
+Thus, Spark provides a unified platform for large-scale data processing and machine learning, combining distributed computing capabilities with scalable machine learning algorithms.
+Code:
+import os
+import sys
+os.environ['JAVA_HOME']=r"C:\Program Files\Java\jdk-21.0.12.1"
+os.environ[ "PATH"] = os.environ["JAVA_HOME"] + r"\bin;" + os.environ["PATH"]
+from pyspark.sql import SparkSession
+spark = SparkSession.builder \
+    .appName ("MyPySparkApp") \
+    .master ("local[*]") \
+    .getOrCreate()
+print("Spark Version:", spark.version)
+import kagglehub
+path = kagglehub.dataset_download("sobhanmoosavi/us-accidents")
+print("Path to dataset files:", path)
+csv_file = os.path.join(path, "US_Accidents_March23.csv")
+df = spark.read.csv(
+    csv_file,
+    header=True,
+    inferSchema=True
+)
+data = data.withColumn(
+    "Hour",
+    F.hour(F.to_timestamp("Start_Time"))
+)
+data = data.drop("Start_Time")
+numeric_columns = [
+    "Severity",
+    "Start_Lat",
+    "Start_Lng",
+    "Distance(mi)",
+    "Temperature(F)",
+    "Humidity(%)",
+    "Pressure(in)",
+    "Visibility(mi)",
+    "Wind_Speed(mph)",
+    "Precipitation(in)",
+    "Hour"
+]
+for c in numeric_columns:
+    data = data.withColumn(c, F.col(c).cast("double"))
+data = data.dropna()
+print("Rows after cleaning:", data.count())
+data.show(5)
+from pyspark.ml.feature import VectorAssembler
+feature_columns = [
+    "Start_Lat",
+    "Start_Lng",
+    "Distance(mi)",
+    "Temperature(F)",
+    "Humidity(%)",
+    "Pressure(in)",
+    "Visibility(mi)",
+    "Wind_Speed(mph)",
+    "Precipitation(in)",
+    "Hour"
+]
+assembler = VectorAssembler(
+    inputCols=feature_columns,
+    outputCol="features"
+)
+data = assembler.transform(data)
+data.select("Severity", "features").show(5, truncate=False)
+train_data, test_data = data.randomSplit(
+    [0.8, 0.2],
+    seed=42
+)
+print("Training rows:", train_data.count())
+print("Testing rows:", test_data.count())
+from pyspark.ml.classification import LogisticRegression
+lr = LogisticRegression(
+    featuresCol="features",
+    labelCol="Severity",
+    maxIter=20
+)
+model = lr.fit(train_data)
+print("Model trained successfully!")
+predictions = model.transform(test_data)
+predictions.select(
+    "Severity",
+    "prediction",
+    "probability"
+).show(20, truncate=False)
+from pyspark.ml.evaluation import MulticlassClassificationEvaluator
+accuracy_evaluator = MulticlassClassificationEvaluator(
+    labelCol="Severity",
+    predictionCol="prediction",
+    metricName="accuracy"
+)
+f1_evaluator = MulticlassClassificationEvaluator(
+    labelCol="Severity",
+    predictionCol="prediction",
+    metricName="f1"
+)
+accuracy = accuracy_evaluator.evaluate(predictions)
+f1 = f1_evaluator.evaluate(predictions)
+print("Accuracy:", accuracy)
+print("F1 Score:", f1)
+Output:
+
+Learning Outcomes:

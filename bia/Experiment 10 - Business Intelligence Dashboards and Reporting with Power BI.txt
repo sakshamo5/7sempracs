@@ -1,0 +1,27 @@
+EXPERIMENT 10
+Objective:
+To create interactive dashboards and reports using Power BI for effective communication and decision-making in business intelligence.
+Theory:
+Power BI is a business intelligence tool used to aggregate data from multiple sources, transform it, and build interactive dashboards and visualizations. It enables stakeholders to monitor key performance indicators (KPIs), analyze business trends in real time, and make data-driven decisions.
+Implementation: import pandas as pd import numpy as np import matplotlib.pyplot as plt import seaborn as sns np.random.seed(42) dates = pd.date_range(start="2025-01-01", end="2025-12-31", freq="D") df = pd.DataFrame({
+    'Date': np.random.choice(dates, 2000),
+    'Region': np.random.choice(['North', 'South', 'East', 'West'], 2000),
+    'Category': np.random.choice(['Electronics', 'Clothing', 'Home Appliance'], 2000),
+    'Sales': np.random.uniform(100, 1500, 2000),
+    'Profit': np.random.uniform(10, 300, 2000)
+}) total_sales = df['Sales'].sum() total_profit = df['Profit'].sum() profit_margin = (total_profit / total_sales) * 100
+print(f"--- POWER BI EXECUTIVE SUMMARY METRICS ---")
+print(f"Total Revenue : ${total_sales:,.2f}") print(f"Total Profit : ${total_profit:,.2f}") print(f"Profit Margin : {profit_margin:.2f}%") plt.figure(figsize=(12, 5)) plt.subplot(1, 2, 1) region_sales = df.groupby('Region')['Sales'].sum()
+sns.barplot(x=region_sales.index, 	y=region_sales.values,
+hue=region_sales.index, palette='Blues_d', legend=False) plt.title("Sales by Region") plt.xlabel("Region") plt.ylabel("Total Sales ($)") plt.subplot(1, 2, 2) cat_profit = df.groupby('Category')['Profit'].sum()
+sns.barplot(x=cat_profit.index, 	y=cat_profit.values, 	hue=cat_profit.index, palette='Greens_d', legend=False) plt.title("Profit by Product Category") plt.xlabel("Category") plt.ylabel("Total Profit ($)") plt.tight_layout() plt.show()
+Power BI Desktop Implementation Steps:
+Open Power BI Desktop and click Get Data to import your cleanedCSV/Excel business dataset.
+Use Power Query Editor to verify data types, handle missing values, andconstruct calculated columns (e.g., Profit Margins).
+Establish relationships between tables if working with a star schema (fact anddimension tables).
+Design interactive report canvases using Card visuals for top-level KPIs, Barcharts for regional sales, and Line charts for monthly revenue trends.
+Add Slicers (by Region, Category, and Date range) to make the dashboardfully interactive for business stakeholders.
+Output:
+
+Learning Outcomes:
+We learned to design business intelligence dashboards, aggregate KPIs, and visualize key performance metrics for strategic decision-making.

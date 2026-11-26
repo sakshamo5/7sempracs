@@ -1,0 +1,26 @@
+EXPERIMENT 2
+Objective:
+To implement the Euclidean Similarity measure to quantify the similarity between data points, valuable in clustering and classification tasks.
+Implementation:
+import numpy as np
+from sklearn.metrics.pairwise import euclidean_distances
+
+A = np.array([1, 1, 1, 0, 0])
+B = np.array([0, 1, 1, 1, 1])
+
+euclidean_dist = np.linalg.norm(A - B)
+similarity_manual = 1 / (1 + euclidean_dist)
+
+print(f"Euclidean Distance (manual): {euclidean_dist:.2f}")
+print(f"Euclidean Similarity (manual): {similarity_manual:.2f}")
+
+euclidean_dist_sklearn = euclidean_distances([A], [B])[0][0]
+similarity_sklearn = 1 / (1 + euclidean_dist_sklearn)
+
+print(f"Euclidean Distance (sklearn): {euclidean_dist_sklearn:.2f}")
+print(f"Euclidean Similarity (sklearn): {similarity_sklearn:.2f}")
+
+Output:
+
+Learning Outcomes:
+We learned to implement Euclidean Similarity to quantify similarity between data.

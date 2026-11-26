@@ -1,0 +1,24 @@
+EXPERIMENT 5b
+Objective: To build a predictive model that classifies whether a browsing session results in a purchase, aiding e-commerce companies in understanding customer behavior and improving conversion rates.
+Implementation:
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score,precision_score,recall_score,f1_score
+df=pd.read_csv("online_shoppers_intention.csv").dropna()
+df.Revenue=df.Revenue.astype(int)
+X=pd.get_dummies(df.drop("Revenue",axis=1),drop_first=True)
+y=df.Revenue
+X=StandardScaler().fit_transform(X)
+a,b,c,d=train_test_split(X,y,test_size=.2,random_state=42,stratify=y)
+m=LogisticRegression(max_iter=2000).fit(a,c)
+p=m.predict(b)
+print("Accuracy :",accuracy_score(d,p))
+print("Precision:",precision_score(d,p))
+print("Recall   :",recall_score(d,p))
+print("F1 Score :",f1_score(d,p))
+Output: 
+
+Learning Outcomes:
+We learned to predict customer interaction and conversion rates.

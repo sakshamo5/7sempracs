@@ -1,0 +1,23 @@
+EXPERIMENT 9
+Objective:
+To implement recommender systems for personalized product recommendations based on user preferences.
+Theory:
+Recommender systems leverage collaborative filtering or content-based filtering to suggest relevant products to users. By analyzing historical user-item interactions, rating matrices, and similarity metrics (such as cosine similarity), businesses enhance cross-selling, customer engagement, and personalization.
+Implementation: import pandas as pd import numpy as np from sklearn.metrics.pairwise import cosine_similarity ratings_data = {
+    'User_1': [5, 3, 0, 1, 0],
+    'User_2': [4, 0, 0, 1, 5],
+    'User_3': [1, 1, 0, 5, 4],
+    'User_4': [0, 0, 5, 4, 0],
+    'User_5': [0, 3, 4, 0, 3]
+}
+movies = ["Action Movie A", "Comedy Movie B", "Drama Movie C", "Thriller Movie D", "Sci-Fi Movie E"] df_ratings = pd.DataFrame(ratings_data, index=movies) print("User-Item Interaction Matrix:") display(df_ratings) user_similarity = cosine_similarity(df_ratings.T)
+df_user_sim 	= 	pd.DataFrame(user_similarity, 	index=df_ratings.columns, columns=df_ratings.columns)
+print("\nUser Similarity Matrix:") display(df_user_sim) def recommend_items(target_user, ratings_df, similarity_df, top_n=2):
+    sim_scores = similarity_df[target_user]     other_users = ratings_df.columns.drop(target_user)
+    weighted_ratings = np.dot(ratings_df[other_users], sim_scores[other_users]) / sum(abs(sim_scores[other_users]))
+ 	 	 	 	rec_df 	= 	pd.DataFrame({'Predicted_Score': 	weighted_ratings}, index=ratings_df.index)     already_rated = ratings_df[target_user] > 0
+    recommendations = rec_df[~already_rated].sort_values(by='Predicted_Score', ascending=False)     return recommendations.head(top_n) print(f"\nTop Recommendations for User_1:") display(recommend_items('User_1', df_ratings, df_user_sim))
+Output:
+
+Learning Outcomes:
+We learned to implement collaborative filtering recommender systems using similarity metrics to generate personalized product suggestions.

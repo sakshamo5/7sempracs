@@ -1,0 +1,51 @@
+EXPERIMENT 2
+Objective:
+To develop skills in exploring and analysing data using exploratory data analysis methods for market research
+Theory:
+Exploratory Data Analysis (EDA) involves examining, summarizing, and visualizing data to identify patterns, trends, relationships, and missing values.
+In market research, EDA helps understand customer characteristics and preferences using descriptive statistics, distributions, and correlation analysis to support better decisions.
+
+Implementation:
+import pandas as pd
+df = pd.read_csv('/content/CompleteResponses.csv')
+display(df.head())
+print('Data types and non-null values:')
+df.info()
+print('\nMissing values per column:')
+print(df.isnull().sum())
+print('Descriptive statistics for numerical columns:')
+display(df[['salary', 'age', 'credit']].describe())
+import matplotlib.pyplot as plt
+import seaborn as sns
+plt.figure(figsize=(15, 5))
+plt.subplot(1, 3, 1)
+sns.histplot(df['salary'], kde=True)
+plt.title('Distribution of Salary')
+plt.subplot(1, 3, 2)
+sns.histplot(df['age'], kde=True)
+plt.title('Distribution of Age')
+plt.subplot(1, 3, 3)
+sns.histplot(df['credit'], kde=True)
+plt.title('Distribution of Credit Available')
+plt.tight_layout()
+plt.show()
+plt.figure(figsize=(18, 6))
+plt.subplot(1, 4, 1)
+sns.countplot(data=df, x='elevel')
+plt.title('Distribution of Education Level')
+plt.subplot(1, 4, 2)
+sns.countplot(data=df, x='car')
+plt.title('Distribution of Car Make')
+plt.subplot(1, 4, 3)
+sns.countplot(data=df, x='zipcode')
+plt.title('Distribution of Zip Code Region')
+plt.subplot(1, 4, 4)
+sns.countplot(data=df, x='brand')
+plt.title('Distribution of Computer Brand Preference')
+plt.tight_layout()
+plt.show()
+Output:
+ 
+
+Learning Outcomes:
+We learned to explore and visualize data to identify patterns and preferences.

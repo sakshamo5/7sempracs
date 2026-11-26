@@ -1,0 +1,107 @@
+EXPERIMENT 3
+Objective:
+To understand and apply predictive modeling techniques, such as regression analysis, for business analytics
+Theory: Predictive modeling uses statistical and machine learning techniques to predict future outcomes based on historical data. Regression methods such as Linear, Ridge, and Lasso Regression help analyze relationships between variables and support data-driven business decisions.
+Implementation: 
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LinearRegression, LogisticRegression, Ridge, Lasso
+from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score, accuracy_score, precision_score, recall_score, f1_score, classification_report
+df = pd.read_csv("day.csv")
+df = df.drop(columns=["instant", "dteday", "casual", "registered"])
+X = df.drop(columns=["cnt"])
+y = df["cnt"]
+categorical_features = ["season", "yr", "mnth", "holiday", "weekday", "workingday", "weathersit"]
+numeric_features = [col for col in X.columns if col not in categorical_features]
+numeric_transformer = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", StandardScaler())
+])
+categorical_transformer = Pipeline([
+    ("imputer", SimpleImputer(strategy="most_frequent")),
+    ("onehot", OneHotEncoder(handle_unknown="ignore"))])
+preprocessor = ColumnTransformer([
+    ("num", numeric_transformer, numeric_features),
+    ("cat", categorical_transformer, categorical_features)])
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.1, random_state=42)
+linear_model = Pipeline([
+    ("preprocessor", preprocessor),
+    ("model", LinearRegression())])
+ridge_model = Pipeline([
+    ("preprocessor", preprocessor),
+    ("model", Ridge(alpha=1.0))])
+lasso_model = Pipeline([
+    ("preprocessor", preprocessor),
+    ("model", Lasso(alpha=0.1, max_iter=10000))])
+linear_model.fit(X_train, y_train)
+ridge_model.fit(X_train, y_train)
+lasso_model.fit(X_train, y_train)
+linear_pred = linear_model.predict(X_test)
+ridge_pred = ridge_model.predict(X_test)
+lasso_pred = lasso_model.predict(X_test)
+print("Linear Regression")
+print("MAE:", mean_absolute_error(y_test, linear_pred))
+print("RMSE:", np.sqrt(mean_squared_error(y_test, linear_pred)))
+print("R2:", r2_score(y_test, linear_pred))
+print("\nRidge Regression")
+print("MAE:", mean_absolute_error(y_test, ridge_pred))
+print("RMSE:", np.sqrt(mean_squared_error(y_test, ridge_pred)))
+print("R2:", r2_score(y_test, ridge_pred))
+print("\nLasso Regression")
+print("MAE:", mean_absolute_error(y_test, lasso_pred))
+print("RMSE:", np.sqrt(mean_squared_error(y_test, lasso_pred)))
+print("R2:", r2_score(y_test, lasso_pred))
+threshold = y_train.median()
+y_train_class = (y_train >= threshold).astype(int)
+y_test_class = (y_test >= threshold).astype(int)
+logistic_model = Pipeline([
+    ("preprocessor", preprocessor),
+    ("model", LogisticRegression(max_iter=5000, random_state=42))])
+logistic_model.fit(X_train, y_train_class)
+logistic_pred = logistic_model.predict(X_test)
+print("\nLogistic Regression")
+print("Threshold:", threshold)
+print("Accuracy:", accuracy_score(y_test_class, logistic_pred))
+print("Precision:", precision_score(y_test_class, logistic_pred))
+print("Recall:", recall_score(y_test_class, logistic_pred))
+print("F1 Score:", f1_score(y_test_class, logistic_pred))
+print("\nClassification Report")
+print(classification_report(y_test_class, logistic_pred))
+
+results = pd.DataFrame({
+    "Model": ["Linear Regression",
+        "Ridge Regression",
+        "Lasso Regression"    ],
+    "MAE": [   mean_absolute_error(y_test, linear_pred),
+        mean_absolute_error(y_test, ridge_pred),
+        mean_absolute_error(y_test, lasso_pred)],
+    "RMSE": [ np.sqrt(mean_squared_error(y_test, linear_pred)),
+        np.sqrt(mean_squared_error(y_test, ridge_pred)),
+        np.sqrt(mean_squared_error(y_test, lasso_pred))    ],
+    "R2": [ r2_score(y_test, linear_pred),
+        r2_score(y_test, ridge_pred),
+        r2_score(y_test, lasso_pred)    ]})
+print("\nRegression Model Comparison")
+print(results)
+logistic_results = pd.DataFrame({
+    "Metric": ["Accuracy", "Precision", "Recall", "F1 Score"],
+    "Score": [
+        accuracy_score(y_test_class, logistic_pred),
+        precision_score(y_test_class, logistic_pred),
+        recall_score(y_test_class, logistic_pred),
+        f1_score(y_test_class, logistic_pred)    ]})
+
+print("\nLogistic Regression Results")
+print(logistic_results)
+
+Output:
+ 
+
+Learning Outcomes:
+We learned to build, evaluate, and compare regression and classification models.

@@ -1,0 +1,70 @@
+EXPERIMENT 5
+Objective: To forecast future sales using time series analysis and evaluate the accuracy of the predictions.
+Theory: Time series analysis is used to study historical sales data and identify patterns and trends over time to forecast future sales. ARIMA (AutoRegressive Integrated Moving Average) predicts future values based on past observations, while MAE, RMSE, and MAPE are used to evaluate forecast accuracy.
+Implementation:
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from statsmodels.tsa.arima.model import ARIMA
+from sklearn.metrics import mean_absolute_error, mean_squared_error
+
+df = pd.read_excel("superstore_sales.xlsx")
+
+df["order_date"] = pd.to_datetime(df["order_date"], dayfirst=True, errors="coerce")
+df["sales"] = pd.to_numeric(df["sales"], errors="coerce")
+df = df.dropna(subset=["order_date", "sales"])
+df = df.sort_values("order_date")
+
+monthly = df.set_index("order_date")["sales"].resample("ME").sum()
+
+train_size = int(len(monthly) * 0.8)
+train = monthly.iloc[:train_size]
+test = monthly.iloc[train_size:]
+
+model = ARIMA(train, order=(1,1,1))
+model_fit = model.fit()
+
+pred = model_fit.forecast(steps=len(test))
+
+mae = mean_absolute_error(test, pred)
+rmse = np.sqrt(mean_squared_error(test, pred))
+mape = np.mean(np.abs((test.values - pred.values) / np.maximum(test.values, 1))) * 100
+
+print("Evaluation Results")
+print("MAE :", round(mae, 2))
+print("RMSE:", round(rmse, 2))
+print("MAPE:", round(mape, 2), "%")
+
+final_model = ARIMA(monthly, order=(1,1,1)).fit()
+
+future = final_model.forecast(steps=6)
+
+future_dates = pd.date_range(
+    start=monthly.index[-1] + pd.offsets.MonthEnd(1),
+    periods=6,
+    freq="ME"
+)
+
+forecast = pd.DataFrame({
+    "Date": future_dates,
+    "Forecast_Sales": future.values
+})
+
+print("\nFuture Sales Forecast")
+print(forecast)
+
+plt.figure(figsize=(14,6))
+plt.plot(monthly.index, monthly.values, label="Historical Sales")
+plt.plot(test.index, pred.values, label="Test Prediction")
+plt.plot(future_dates, future.values, label="Future Forecast")
+plt.title("Future Sales Forecast using ARIMA")
+plt.xlabel("Date")
+plt.ylabel("Sales")
+plt.legend()
+plt.grid(True)
+plt.show()
+
+Ouput: 
+
+Learning Outcomes:
+Learned to apply the ARIMA model for sales forecasting and evaluate prediction accuracy using statistical error metrics.

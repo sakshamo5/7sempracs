@@ -1,0 +1,20 @@
+EXPERIMENT 7
+Objective: To learn how to set up and configure Google Analytics (GA4) for tracking website performance and user interactions.
+Theory:
+Google Analytics (GA4) is a web analytics platform used to measure website performance and understand user behavior. It collects data about website visitors, page views, sessions, traffic sources, and user interactions. This information helps website owners evaluate performance and make data-driven decisions.
+Google Analytics uses an event-based data model in which user interactions are recorded as events. Examples include page_view, scroll, click, and session_start. A property is created to organize analytics data, and a web data stream connects the website to Google Analytics through a Google tag or Google Tag Manager.
+Enhanced Measurement can automatically collect certain interactions when enabled and supported by the website. The Realtime report helps verify incoming activity, while DebugView assists with testing events. Once tracking is configured correctly, reports provide insights into website usage and engagement.
+Implementation:
+1.Open the Google Analytics website and sign in using a Google account.
+2.Click Start measuring or Admin → Create → Account, depending on the interface displayed.
+3.Enter an account name and configure the data-sharing settings as required.
+4.Create a property by entering the website or project name, reporting time zone, and currency.
+5.Provide the business details and select the objectives relevant to the website.
+6.Choose Web as the data collection platform and enter the website URL and stream name.
+7.Create the web data stream and enable Enhanced Measurement to track supported interactions such as page views, scrolling, outbound clicks, and site searches.
+8.Install the Google tag on the website, or configure it through Google Tag Manager. For a website builder or CMS, follow the platform-specific installation instructions.
+9.Open the website and use Realtime reports or DebugView to check whether events are being received.
+10. After data starts arriving, explore the Reports section to review users, traffic sources, page views, and engagement.
+Output: 
+  
+Learning Outcomes:

@@ -1,0 +1,29 @@
+EXPERIMENT 5c
+Objective: To implement a recommender system that suggests relevant movies to users, supporting personalization and improving customer experience.
+Implementation:
+import pandas as pd
+from sklearn.metrics.pairwise import cosine_similarity
+ratings=pd.read_csv("ratings.csv")
+movies=pd.read_csv("movies.csv")
+R=ratings.pivot_table(
+ index="userId",columns="movieId",values="rating").fillna(0)
+similarity=cosine_similarity(R)
+similarity=pd.DataFrame(
+ similarity,index=R.index,columns=R.index)
+user=R.index[0]
+print("Selected User:",user)
+similar_users=similarity[user].drop(user).nlargest(5)
+print("\nSimilar Users:\n",similar_users)
+scores=R.loc[similar_users.index].mean()
+watched=R.loc[user]
+scores=scores[watched==0].sort_values(ascending=False).head(5)
+result=movies[movies.movieId.isin(scores.index)][
+ ["movieId","title"]].copy()
+result["Score"]=result.movieId.map(scores)
+result=result.sort_values("Score",ascending=False)
+print("\nTop 5 Recommended Movies:")
+print(result)
+
+Output: 
+Learning Outcomes:
+We learned to implement a movie recommendation system and make personalized suggestions.

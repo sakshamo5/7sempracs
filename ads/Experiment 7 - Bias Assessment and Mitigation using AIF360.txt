@@ -1,0 +1,162 @@
+EXPERIMENT-7
+Aim: To assess and mitigate bias in machine learning models using fairness indicators and AIF360
+Theory: 
+Machine learning models can produce biased predictions when certain groups receive unequal treatment based on sensitive or protected attributes. Algorithmic fairness aims to identify and reduce such discrimination by evaluating model predictions across privileged and unprivileged groups. In this experiment, an economic disparity dataset is used to study fairness based on country, with post-tax Gini inequality serving as the basis for classifying favorable and unfavorable outcomes. Pre-tax economic indicators and year are considered as input features to predict the target outcome.
+Fairness is evaluated using indicators such as Statistical Parity Difference (SPD) and Disparate Impact (DI). Statistical Parity Difference measures the difference in favorable prediction rates between privileged and unprivileged groups, with a value closer to zero indicating greater parity. Disparate Impact represents the ratio of favorable prediction rates between the two groups, where a value closer to 1 indicates better fairness. Along with these fairness indicators, accuracy, precision, recall, and F1-score are used to assess the predictive performance of the machine learning model.
+Bias mitigation is performed using the Reweighing preprocessing technique provided by the AI Fairness 360 (AIF360) toolkit. This technique assigns different weights to training instances to reduce the influence of imbalances between privileged and unprivileged groups without changing the original feature values. A logistic regression model is evaluated before and after applying reweighing, allowing the changes in predictive performance and fairness indicators to be compared. This helps assess whether bias can be reduced while maintaining acceptable model performance.
+Code:
+
+import warnings
+warnings.filterwarnings("ignore")
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import kagglehub
+
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score,precision_score,recall_score,f1_score
+from aif360.datasets import BinaryLabelDataset
+from aif360.algorithms.preprocessing import Reweighing
+from aif360.metrics import ClassificationMetric
+
+path=kagglehub.dataset_download("willianoliveiragibin/economic-disparity")
+files=__import__("os").listdir(path)
+csv=[f for f in files if f.endswith(".csv")][0]
+df=pd.read_csv(path+"/"+csv)
+
+df.columns=df.columns.str.replace(r"\s+"," ",regex=True).str.strip()
+
+for c in df.columns:
+    if c!="Country":
+        df[c]=pd.to_numeric(
+            df[c].astype(str).str.replace(".","",regex=False).str.replace(",","",regex=False),
+            errors="coerce"
+        )
+
+df=df.dropna()
+
+priv=df["Country"].value_counts().idxmax()
+df["protected"]=(df["Country"]==priv).astype(int)
+df["target"]=(df["Post tax Gini"]<=df["Post tax Gini"].median()).astype(int)
+
+feature_cols=[
+    "Year","Pre tax Gini","Pre tax Top 10%","Pre tax Top 1%",
+    "Pre tax Top 01%","Pre tax Bottom 50%","Pre tax Palma Ratio",
+    "Pre tax S80S20 Ratio"
+]
+
+X=df[feature_cols].values.astype(float)
+y=df["target"].values.astype(float)
+protected=df["protected"].values.astype(float)
+
+X_train,X_test,y_train,y_test,pa_train,pa_test=train_test_split(
+    X,y,protected,test_size=0.2,random_state=42,stratify=y
+)
+
+train_df=pd.DataFrame(X_train,columns=feature_cols)
+train_df["target"]=y_train
+train_df["protected"]=pa_train
+
+test_df=pd.DataFrame(X_test,columns=feature_cols)
+test_df["target"]=y_test
+test_df["protected"]=pa_test
+
+train=BinaryLabelDataset(
+    df=train_df,
+    label_names=["target"],
+    protected_attribute_names=["protected"],
+    favorable_label=1,
+    unfavorable_label=0
+)
+
+test=BinaryLabelDataset(
+    df=test_df,
+    label_names=["target"],
+    protected_attribute_names=["protected"],
+    favorable_label=1,
+    unfavorable_label=0
+)
+
+model=LogisticRegression(max_iter=2000)
+model.fit(X_train,y_train)
+pred=model.predict(X_test)
+
+pred_dataset=test.copy()
+pred_dataset.labels=pred.reshape(-1,1)
+
+metric=ClassificationMetric(
+    test,
+    pred_dataset,
+    unprivileged_groups=[{"protected":0}],
+    privileged_groups=[{"protected":1}]
+)
+
+spd=metric.statistical_parity_difference()
+di=metric.disparate_impact()
+
+rw=Reweighing(
+    unprivileged_groups=[{"protected":0}],
+    privileged_groups=[{"protected":1}]
+)
+
+train_mit=rw.fit_transform(train)
+
+X_train_mit=train_mit.features
+X_test_mit=np.column_stack([X_test,pa_test])
+
+model_mit=LogisticRegression(max_iter=2000)
+model_mit.fit(
+    X_train_mit,
+    train_mit.labels.ravel(),
+    sample_weight=train_mit.instance_weights
+)
+
+pred_mit=model_mit.predict(X_test_mit)
+
+pred_dataset_mit=test.copy()
+pred_dataset_mit.labels=pred_mit.reshape(-1,1)
+
+metric_mit=ClassificationMetric(
+    test,
+    pred_dataset_mit,
+    unprivileged_groups=[{"protected":0}],
+    privileged_groups=[{"protected":1}]
+)
+
+spd_mit=metric_mit.statistical_parity_difference()
+di_mit=metric_mit.disparate_impact()
+
+results=pd.DataFrame({
+    "Metric":["Accuracy","Precision","Recall","F1","Statistical Parity Difference","Disparate Impact"],
+    "Without Mitigation":[
+        accuracy_score(y_test,pred),
+        precision_score(y_test,pred,zero_division=0),
+        recall_score(y_test,pred,zero_division=0),
+        f1_score(y_test,pred,zero_division=0),
+        spd,di
+    ],
+    "With Mitigation":[
+        accuracy_score(y_test,pred_mit),
+        precision_score(y_test,pred_mit,zero_division=0),
+        recall_score(y_test,pred_mit,zero_division=0),
+        f1_score(y_test,pred_mit,zero_division=0),
+        spd_mit,di_mit
+    ]
+})
+
+print("Privileged group:",priv)
+print(results.round(4))
+
+results.set_index("Metric").plot(kind="bar",figsize=(10,5))
+plt.axhline(0,linewidth=0.8)
+plt.xticks(rotation=30,ha="right")
+plt.ylabel("Score")
+plt.title("Before vs After Fairness Mitigation")
+plt.tight_layout()
+plt.show()
+
+Output:
+
+Learning Outcomes:

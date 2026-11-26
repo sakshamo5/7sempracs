@@ -1,0 +1,21 @@
+EXPERIMENT 8
+Objective:To explore various open-source features of Google Analytics and utilize them to analyze website traffic and user engagement.
+Theory:
+Website traffic analysis involves examining how visitors reach a website, which pages they view, and how they interact with its content. Google Analytics provides reporting tools to measure these activities and understand user engagement.
+The Realtime report displays recent website activity. The Traffic acquisition report identifies sources and channels such as organic search, direct visits, referrals, and campaigns. The Engagement reports provide information about page views, events, and engagement time. The Pages and Screens report helps identify popular pages, while technology reports provide information about browsers and devices.
+Google Analytics also provides Explorations, which allow users to create customized analyses using dimensions and metrics. Dimensions describe categories, such as traffic source or device type, while metrics represent measurable values, such as sessions, active users, and event counts.
+By comparing these reports over a selected time period, website owners can identify traffic patterns, evaluate content performance, and discover opportunities to improve user experience and engagement.
+Implementation:
+1.	Sign in to Google Analytics and select the website property created in Experiment 7.
+2.	Open Reports → Realtime to examine active users, page views, traffic sources, and events occurring on the website. 
+3.	Open Reports → Acquisition → Traffic acquisition to analyze how users arrive through channels such as organic search, direct traffic, referrals, and campaigns.
+4.	Open Reports → Engagement → Engagement overview to examine engagement time, views, and event counts. 
+5.	Open the Events report to explore interactions such as page_view, scroll, and click, depending on the events configured for the property.
+6.	Open Pages and screens to identify the most visited website pages and compare their performance.
+7.	Explore User attributes and Tech overview to examine available geographic, browser, and device information.
+8.	Click Explore to create a Free-form exploration. Add dimensions such as Session source/medium and metrics such as Sessions or Active users to compare traffic patterns. 
+9.	Adjust the date range and apply filters or comparisons to investigate specific user groups or traffic sources.
+10.	Record key findings and export or share the report where permitted.
+Output:
+
+ Learning Outcomes:

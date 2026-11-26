@@ -1,0 +1,74 @@
+EXPERIMENT-6
+Aim: To apply various anomaly detection techniques on time series data and evaluate their effectiveness
+Theory: 
+Anomaly detection in time series data is the process of identifying observations that deviate significantly from the normal pattern of the data. In the context of NYC taxi traffic, anomalies may represent unusually high or low traffic values compared with the overall distribution. Z-Score detection identifies anomalies by measuring how many standard deviations an observation lies from the mean. Values with an absolute Z-Score greater than 2 are considered anomalous. The Interquartile Range (IQR) method identifies observations outside the range defined by (Q1-1.5(IQR) and (Q3+1.5(IQR)), making it less dependent on the mean and standard deviation.
+Isolation Forest is a tree-based anomaly detection technique that identifies unusual observations by isolating them from the rest of the data. Anomalous observations generally require fewer random partitioning steps to become isolated because they occur less frequently or differ substantially from other observations. The Local Outlier Factor (LOF) method instead evaluates the local density surrounding each observation. An observation is considered anomalous when its local density is substantially lower than that of its neighboring observations. In this experiment, both methods use a contamination level of 2%, indicating that approximately 2% of the observations are expected to be anomalies.
+The effectiveness of the four techniques can be evaluated by comparing the number and locations of detected anomalies. Z-Score and IQR provide statistical, distribution-based detection, while Isolation Forest and LOF use different data-structure and neighborhood-based approaches. The detected anomalies can also be compared using their overlap: observations identified by all methods represent points with stronger agreement, whereas observations detected by at least one method show the broader set of potentially unusual traffic values. Plotting the detected anomalies against the taxi traffic series provides a visual representation of where unusual observations occur over the time-indexed data.
+Code:
+import os,warnings
+warnings.filterwarnings("ignore")
+import kagglehub
+import numpy as np,pandas as pd,matplotlib.pyplot as plt
+from sklearn.ensemble import IsolationForest
+from sklearn.neighbors import LocalOutlierFactor
+from sklearn.preprocessing import StandardScaler
+
+path=kagglehub.dataset_download("julienjta/nyc-taxi-traffic")
+files=[]
+for root,dirs,fs in os.walk(path):
+    for f in fs:
+        if f.endswith(".csv"):
+            files.append(os.path.join(root,f))
+
+df=pd.read_csv(files[0])
+print("Dataset:",files[0])
+print("Shape:",df.shape)
+print(df.head())
+
+num=df.select_dtypes(include=np.number).columns
+col=num[0]
+s=df[col].dropna().reset_index(drop=True)
+
+z=np.abs((s-s.mean())/s.std())
+z_anom=z>2
+
+q1=s.quantile(.25)
+q3=s.quantile(.75)
+iqr=q3-q1
+iqr_anom=(s<q1-1.5*iqr)|(s>q3+1.5*iqr)
+
+x=s.values.reshape(-1,1)
+iso=IsolationForest(contamination=.02,random_state=42)
+iso_anom=iso.fit_predict(x)==-1
+
+lof=LocalOutlierFactor(n_neighbors=20,contamination=.02)
+lof_anom=lof.fit_predict(x)==-1
+
+results=pd.DataFrame({
+    "Method":["Z-Score","IQR","Isolation Forest","LOF"],
+    "Anomalies":[z_anom.sum(),iqr_anom.sum(),iso_anom.sum(),lof_anom.sum()]
+})
+print("\nAnomaly Detection Results")
+print(results)
+
+plt.figure(figsize=(12,5))
+plt.plot(s.values,label="Taxi Traffic")
+plt.scatter(np.where(iso_anom)[0],s[iso_anom],s=12,label="Isolation Forest")
+plt.scatter(np.where(lof_anom)[0],s[lof_anom],s=12,label="LOF")
+plt.title("NYC Taxi Traffic Anomaly Detection")
+plt.xlabel("Time Index")
+plt.ylabel(col)
+plt.legend()
+plt.tight_layout()
+plt.show()
+
+overlap=pd.DataFrame({
+    "Z-Score":z_anom,
+    "IQR":iqr_anom,
+    "Isolation Forest":iso_anom,
+    "LOF":lof_anom
+})
+
+Output:
+
+Learning Outcomes:

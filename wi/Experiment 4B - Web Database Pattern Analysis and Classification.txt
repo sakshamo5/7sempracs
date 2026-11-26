@@ -1,0 +1,38 @@
+EXPERIMENT 4 b
+Objective:
+To apply knowledge discovery techniques to uncover valuable patterns and trends from web databases in practical applications
+Implementation:
+import pandas as pd
+from sklearn.datasets import load_iris
+iris = load_iris()
+df_web = pd.DataFrame(data=iris.data, columns=iris.feature_names)
+df_web['target'] = iris.target
+df_web['target_names'] = df_web['target'].apply(lambda x: iris.target_names[x])
+print("Iris dataset loaded successfully.")
+display(df_web.describe())
+display(df_web['target_names'].value_counts())
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+X = df_web[iris.feature_names]
+y = df_web['target']
+print("Features (X) shape:", X.shape)
+print("Target (y) shape:", y.shape)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42, stratify=y)
+print("\nTraining set size:", len(X_train))
+print("Testing set size:", len(X_test))
+print("Training target distribution:\n", y_train.value_counts())
+print("Testing target distribution:\n", y_test.value_counts())
+knn = KNeighborsClassifier(n_neighbors=3)
+knn.fit(X_train, y_train)
+print("\nKNN Model Trained Successfully.")
+y_pred = knn.predict(X_test)
+print("Accuracy:", accuracy_score(y_test, y_pred))
+print("\nClassification Report:\n", classification_report(y_test, y_pred, target_names=iris.target_names))
+print("\nConfusion Matrix:\n", confusion_matrix(y_test, y_pred))
+Output:
+ 
+ 
+
+Learning Outcomes:
+We learned to apply knowledge discovery techniques to uncover valuable patterns and trends from web databases in practical applications

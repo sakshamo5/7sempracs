@@ -1,0 +1,191 @@
+EXPERIMENT-8
+Aim: To interpret and explain the predictions of complex machine learning models using LIME and SHAP techniques
+Theory: 
+Complex machine learning models, particularly deep learning models such as Convolutional Neural Networks (CNNs), can achieve high predictive accuracy but often lack interpretability, making it difficult to understand how they arrive at specific decisions. Explainable Artificial Intelligence (XAI) techniques address this limitation by identifying the factors that influence model predictions. In this experiment, a skin lesion image dataset is used to classify skin lesions into two categories: benign and malignant. A CNN learns visual patterns and features from the images to perform this binary classification.
+LIME (Local Interpretable Model-Agnostic Explanations) explains individual predictions by approximating the complex model's behaviour around a specific input using a simpler, interpretable model. For image classification, LIME divides an image into meaningful regions and evaluates how hiding or modifying these regions affects the prediction. It highlights the image regions that positively or negatively influence the classification, helping identify which visual areas contribute to a benign or malignant prediction.
+SHAP (SHapley Additive exPlanations) is based on Shapley values from cooperative game theory and explains predictions by assigning contribution values to individual input features. For image classification, SHAP highlights pixels or regions according to their influence on the model's output. Positive and negative contribution regions indicate areas that increase or decrease the predicted malignant probability. By comparing LIME and SHAP explanations with the original image, the interpretability of the CNN can be examined, providing insights into its decision-making process and improving transparency in medical image classification.
+Code:
+import os
+import glob
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import tensorflow as tf
+import shap
+from lime import lime_image
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import classification_report, confusion_matrix
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Conv2D, MaxPooling2D, Flatten, Dense, Dropout
+from tensorflow.keras.utils import to_categorical
+
+os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
+tf.get_logger().setLevel("ERROR")
+
+import kagglehub
+
+path = kagglehub.dataset_download("kmader/skin-cancer-mnist-ham10000")
+print("Dataset:", path)
+
+csv_files = glob.glob(path + "/**/hmnist_28_28_RGB.csv", recursive=True)
+if not csv_files:
+    csv_files = glob.glob(path + "/**/*.csv", recursive=True)
+
+print("CSV:", csv_files[0])
+
+df = pd.read_csv(csv_files[0])
+
+print("Shape:", df.shape)
+print(df.head())
+
+label_col = "label"
+x = df.drop(columns=[label_col]).values.astype("float32") / 255.0
+y = df[label_col].values
+
+label_names = {
+    0:"akiec",
+    1:"bcc",
+    2:"bkl",
+    3:"df",
+    4:"mel",
+    5:"nv",
+    6:"vasc"
+}
+
+malignant = [0,1,4]
+y_binary = np.isin(y, malignant).astype("int32")
+
+x = x.reshape(-1,28,28,3)
+
+x_train,x_test,y_train,y_test = train_test_split(
+    x,y_binary,test_size=0.2,random_state=42,stratify=y_binary
+)
+
+model = Sequential([
+    Conv2D(32,(3,3),activation="relu",input_shape=(28,28,3)),
+    MaxPooling2D(2,2),
+    Conv2D(64,(3,3),activation="relu"),
+    MaxPooling2D(2,2),
+    Conv2D(128,(3,3),activation="relu"),
+    Flatten(),
+    Dense(128,activation="relu"),
+    Dropout(0.4),
+    Dense(1,activation="sigmoid")
+])
+
+model.compile(
+    optimizer="adam",
+    loss="binary_crossentropy",
+    metrics=["accuracy"]
+)
+
+history = model.fit(
+    x_train,y_train,
+    validation_split=0.15,
+    epochs=5,
+    batch_size=128,
+    verbose=1
+)
+
+loss,acc = model.evaluate(x_test,y_test,verbose=0)
+print("Test Accuracy:",acc)
+
+pred_prob = model.predict(x_test,verbose=0).ravel()
+pred = (pred_prob >= 0.5).astype(int)
+
+print(classification_report(
+    y_test,pred,target_names=["Benign","Malignant"]
+))
+
+cm = confusion_matrix(y_test,pred)
+
+plt.figure(figsize=(5,4))
+plt.imshow(cm)
+plt.title("Confusion Matrix")
+plt.xlabel("Predicted")
+plt.ylabel("Actual")
+plt.xticks([0,1],["Benign","Malignant"])
+plt.yticks([0,1],["Benign","Malignant"])
+for i in range(2):
+    for j in range(2):
+        plt.text(j,i,cm[i,j],ha="center",va="center")
+plt.show()
+
+plt.figure(figsize=(6,4))
+plt.plot(history.history["accuracy"],label="Train")
+plt.plot(history.history["val_accuracy"],label="Validation")
+plt.xlabel("Epoch")
+plt.ylabel("Accuracy")
+plt.title("CNN Accuracy")
+plt.legend()
+plt.show()
+
+idx = np.where(pred == y_test)[0][0]
+image = x_test[idx]
+true_label = y_test[idx]
+prediction = pred_prob[idx]
+
+print("True Class:", "Malignant" if true_label else "Benign")
+print("Predicted Class:", "Malignant" if prediction >= 0.5 else "Benign")
+print("Malignant Probability:", prediction)
+
+explainer = lime_image.LimeImageExplainer()
+
+lime_result = explainer.explain_instance(
+    image,
+    lambda z: np.column_stack([
+        1-model.predict(z,verbose=0).ravel(),
+        model.predict(z,verbose=0).ravel()
+    ]),
+    top_labels=2,
+    hide_color=0,
+    num_samples=300
+)
+
+lime_img, lime_mask = lime_result.get_image_and_mask(
+    label=int(prediction >= 0.5),
+    positive_only=False,
+    num_features=10,
+    hide_rest=False
+)
+
+plt.figure(figsize=(10,4))
+plt.subplot(1,2,1)
+plt.imshow(image)
+plt.title("Original Image")
+plt.axis("off")
+
+plt.subplot(1,2,2)
+plt.imshow(lime_img)
+plt.title("LIME Explanation")
+plt.axis("off")
+plt.show()
+
+background = x_train[np.random.choice(len(x_train),20,replace=False)]
+shap_explainer = shap.GradientExplainer(model,background)
+shap_values = shap_explainer.shap_values(image[np.newaxis,...])
+
+if isinstance(shap_values,list):
+    shap_img = shap_values[0][0]
+else:
+    shap_img = shap_values[0]
+
+if shap_img.ndim == 4:
+    shap_img = shap_img.mean(axis=-1)
+
+plt.figure(figsize=(10,4))
+plt.subplot(1,2,1)
+plt.imshow(image)
+plt.title("Original Image")
+plt.axis("off")
+
+plt.subplot(1,2,2)
+plt.imshow(image)
+plt.imshow(shap_img,cmap="seismic",alpha=0.6)
+plt.title("SHAP Explanation")
+plt.axis("off")
+plt.show()
+
+Output:
+
+Learning Outcomes:

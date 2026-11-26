@@ -1,0 +1,67 @@
+EXPERIMENT 4 a
+Objective:
+To apply knowledge discovery techniques to uncover valuable patterns and trends from web databases in practical applications
+Implementation:
+import requests
+from bs4 import BeautifulSoup
+import pandas as pd
+from datetime import datetime
+from collections import Counter
+from itertools import combinations
+import matplotlib.pyplot as plt
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.cluster import KMeans
+url = "https://api.stackexchange.com/2.3/questions"
+params = {
+    "order": "desc",
+    "sort": "creation",
+    "tagged": "python",
+    "site": "stackoverflow",
+    "pagesize": 1
+}
+response = requests.get(url, params=params)
+data = response.json()
+questions = []
+for q in data["items"]:
+    questions.append({
+        "title": q["title"],
+        "tags": q["tags"],
+        "date": pd.to_datetime(q["creation_date"], unit="s")
+    })
+df = pd.DataFrame(questions)
+print(df.head())
+print("\nShape:", df.shape)
+counter, then collection then tfidf (stop words english and max features 1000)
+then tfidf+ kmeans
+all_tags = [t for tags in df["tags"] for t in tags]
+tag_counts = Counter(all_tags).most_common(20)
+print("\nTop 20 tags:")
+for tag, c in tag_counts:
+  print(f"{tag:15s} {c}")
+pair_counts = Counter()
+for tags in df["tags"]:
+  for pair in combinations(sorted(tags), 2):
+    pair_counts[pair] += 1
+print("\nTop tag pairs:")
+for pair, c in pair_counts.most_common(10):
+  print(f"{pair} {c}")
+vectorizer = TfidfVectorizer(stop_words="english", max_features=1000)
+X = vectorizer.fit_transform(df["title"])
+k = 3 # number of clusters
+kmeans = KMeans(n_clusters=k, random_state=42, n_init=10) # safe config
+df["cluster"] = kmeans.fit_predict(X)
+
+print("\nCluster assignments (first 10):")
+print(df[["title", "cluster"]].head(10))
+print("\nTop terms per cluster:")
+terms = vectorizer.get_feature_names_out()
+for i in range(k):
+  centroids = kmeans.cluster_centers_[i]
+  top_idx = centroids.argsort()[-5:][::-1]
+  top_terms = [terms[j] for j in top_idx]
+  print(f"Cluster {i}: {', '.join(top_terms)}")
+Output:
+ 
+ 
+Learning Outcomes:
+We learned to apply knowledge discovery techniques to uncover valuable patterns and trends from web databases in practical applications

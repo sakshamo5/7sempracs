@@ -1,0 +1,38 @@
+EXPERIMENT 5a
+Objective: To segment customers into meaningful groups using RFM analysis and clustering, enabling businesses to identify high-value customers and personalize marketing strategies.
+Implementation:
+import pandas as pd,numpy as np
+import matplotlib.pyplot as plt
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+df=pd.read_csv("Online_Retail.csv",encoding="latin1")
+df=df.dropna(subset=["CustomerID"])
+df["InvoiceDate"]=pd.to_datetime(df["InvoiceDate"],dayfirst=True)
+df=df[(df.Quantity>0)&(df.UnitPrice>0)]
+df["Amount"]=df.Quantity*df.UnitPrice
+ref=df.InvoiceDate.max()+pd.Timedelta(days=1)
+rfm=df.groupby("CustomerID").agg(
+ Recency=("InvoiceDate",lambda x:(ref-x.max()).days),
+ Frequency=("InvoiceNo","nunique"),
+ Monetary=("Amount","sum"))
+print("RFM Summary:\n",rfm.describe().round(2))
+X=StandardScaler().fit_transform(rfm)
+inertia=[]
+for k in range(2,8):
+ m=KMeans(n_clusters=k,n_init=10,random_state=42).fit(X)
+ inertia.append(m.inertia_)
+plt.plot(range(2,8),inertia,"o-")
+plt.xlabel("Number of Clusters")
+plt.ylabel("Inertia")
+plt.title("Elbow Method")
+plt.show()
+model=KMeans(n_clusters=3,n_init=10,random_state=42)
+rfm["Cluster"]=model.fit_predict(X)
+print("\nCluster Profiles:")
+print(rfm.groupby("Cluster")[["Recency","Frequency","Monetary"]].mean().round(2))
+print("\nCustomers per Cluster:")
+print(rfm["Cluster"].value_counts().sort_index())
+Output:
+
+Learning Outcomes:
+We learned to segment customer into segments for businesses to identify customers.

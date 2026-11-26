@@ -1,0 +1,174 @@
+EXPERIMENT-2
+Aim: To perform text classification tasks using NLP techniques and compare different algorithms for accuracy and efficiency
+Theory: 
+Text classification is an important Natural Language Processing (NLP) task in which textual data is automatically assigned to predefined categories or classes. Since machine learning algorithms cannot directly process raw text, the text must first be transformed into a numerical representation. One of the commonly used techniques for this purpose is Term Frequency-Inverse Document Frequency (TF-IDF). TF-IDF assigns weights to words based on their importance within a document and across the entire collection of documents. Words that occur frequently in a particular document but less frequently across other documents receive higher weights, making them useful for classification.
+After converting the text into numerical features, different supervised machine learning algorithms can be applied for classification. Naive Bayes is a probabilistic classifier based on Bayes' theorem and assumes independence between features. It is computationally efficient and performs well on many text classification problems. Logistic Regression is a linear classification algorithm that estimates the probability of a document belonging to a particular class. It is effective for high-dimensional and sparse text data.
+Support Vector Machine (SVM) is another widely used algorithm for text classification. It attempts to find an optimal decision boundary that separates different classes while maximizing the margin between them. Linear SVM is particularly suitable for text data because TF-IDF representations generally contain a large number of sparse features.
+The performance of classification algorithms can be evaluated using measures such as accuracy, precision, recall, and F1-score. Accuracy represents the proportion of correctly classified instances out of the total instances. Precision measures how many of the instances predicted as a particular class actually belong to that class, while recall measures how many instances of a class are correctly identified. The F1-score provides a balance between precision and recall. Along with predictive performance, computational efficiency can also be compared by considering the time required by different algorithms. Thus, comparing multiple classification techniques helps determine the most suitable algorithm based on both classification performance and computational efficiency.
+
+Code:
+import time
+import pandas as pd
+
+from sklearn.datasets import fetch_20newsgroups
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.svm import LinearSVC
+from sklearn.metrics import accuracy_score, classification_report
+
+categories = [
+    'alt.atheism',
+    'comp.graphics',
+    'sci.space',
+    'rec.sport.baseball'
+]
+
+train_data = fetch_20newsgroups(
+    subset='train',
+    categories=categories,
+    remove=('headers', 'footers', 'quotes')
+)
+
+test_data = fetch_20newsgroups(
+    subset='test',
+    categories=categories,
+    remove=('headers', 'footers', 'quotes')
+)
+
+X_train_text = train_data.data
+y_train = train_data.target
+
+X_test_text = test_data.data
+y_test = test_data.target
+
+print("Training samples:", len(X_train_text))
+print("Testing samples:", len(X_test_text))
+
+vectorizer = TfidfVectorizer(
+    stop_words='english',
+    max_features=5000
+)
+
+X_train = vectorizer.fit_transform(X_train_text)
+X_test = vectorizer.transform(X_test_text)
+
+print("Number of features:", X_train.shape[1])
+
+models = {
+    "Logistic Regression": LogisticRegression(max_iter=1000),
+    "Naive Bayes": MultinomialNB(),
+    "Linear SVM": LinearSVC()
+}
+
+results = []
+
+for name, model in models.items():
+    start_time = time.time()
+
+    model.fit(X_train, y_train)
+    y_pred = model.predict(X_test)
+
+    execution_time = time.time() - start_time
+    accuracy = accuracy_score(y_test, y_pred)
+
+    results.append({
+        "Algorithm": name,
+        "Accuracy": accuracy,
+        "Time (seconds)": execution_time
+    })
+
+    print("\n" + "=" * 50)
+    print(name)
+    print("=" * 50)
+    print("Accuracy:", round(accuracy, 4))
+    print("Time:", round(execution_time, 4), "seconds")
+    print(classification_report(
+        y_test,
+        y_pred,
+        target_names=test_data.target_names
+    ))
+
+results_df = pd.DataFrame(results)
+
+print("\nAlgorithm Comparison:")
+print(results_df)
+
+best_accuracy = results_df.loc[results_df["Accuracy"].idxmax()]
+fastest = results_df.loc[results_df["Time (seconds)"].idxmin()]
+
+print("\nBest Accuracy:")
+print(best_accuracy)
+
+print("\nFastest Algorithm:")
+print(fastest)
+
+Output:
+Training samples: 2254
+Testing samples: 1499
+Number of features: 5000
+
+Logistic Regression
+
+Accuracy: 0.8559
+Time: 0.8024 seconds
+                    precision    recall  f1-score   support
+
+       alt.atheism       0.87      0.76      0.81       319
+     comp.graphics       0.90      0.89      0.90       389
+rec.sport.baseball       0.84      0.93      0.88       397
+         sci.space       0.82      0.82      0.82       394
+
+          accuracy                           0.86      1499
+         macro avg       0.86      0.85      0.85      1499
+      weighted avg       0.86      0.86      0.86      1499
+
+Naive Bayes
+
+Accuracy: 0.8659
+Time: 0.0051 seconds
+                    precision    recall  f1-score   support
+
+       alt.atheism       0.88      0.77      0.82       319
+     comp.graphics       0.87      0.92      0.89       389
+rec.sport.baseball       0.85      0.94      0.89       397
+         sci.space       0.87      0.82      0.85       394
+
+          accuracy                           0.87      1499
+         macro avg       0.87      0.86      0.86      1499
+      weighted avg       0.87      0.87      0.86      1499
+
+Linear SVM
+
+Accuracy: 0.8599
+Time: 0.0426 seconds
+                    precision    recall  f1-score   support
+
+       alt.atheism       0.86      0.79      0.82       319
+     comp.graphics       0.90      0.89      0.89       389
+rec.sport.baseball       0.84      0.93      0.88       397
+         sci.space       0.84      0.82      0.83       394
+
+          accuracy                           0.86      1499
+         macro avg       0.86      0.86      0.86      1499
+      weighted avg       0.86      0.86      0.86      1499
+
+Algorithm Comparison:
+             Algorithm  Accuracy  Time (seconds)
+0  Logistic Regression  0.855904        0.802405
+1          Naive Bayes  0.865911        0.005054
+2           Linear SVM  0.859907        0.042583
+
+Best Accuracy:
+Algorithm         Naive Bayes
+Accuracy             0.865911
+Time (seconds)       0.005054
+Name: 1, dtype: object
+
+Fastest Algorithm:
+Algorithm         Naive Bayes
+Accuracy             0.865911
+Time (seconds)       0.005054
+Name: 1, dtype: object
+
+Learning Outcomes:

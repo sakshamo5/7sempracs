@@ -1,0 +1,41 @@
+EXPERIMENT 6
+Objective: To implement algorithms to rank web documents based on relevance and importance, improving search engine efficiency.
+Implementation:
+import numpy as np
+import networkx as nx
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+documents = {
+    "doc1": "search engine use algorithm to rank web pages and improve results.",
+    "doc2": "Pagerank is a link analysis algorithm used by google search.",
+    "doc3": "TF-IDF measures the importance of terms in document for ranking.",
+    "doc4": "Machine Learning improves search engine efficiency and relevance.",
+    "doc5": "Web crawling collects documents for indexing and searching."
+}
+query = "search engine ranking algorithm"
+vectorizer = TfidfVectorizer(stop_words='english')
+vectors= vectorizer.fit_transform(list(documents.values()) + [query])
+query_vec = vectors[-1]
+doc_vec = vectors[:-1]
+relevance = cosine_similarity(query_vec, doc_vec).flatten()
+edges = [
+    ("doc1", "doc2"),
+    ("doc1", "doc3"),
+    ("doc2", "doc4"),
+    ("doc2", "doc5"),
+    ("doc3", "doc4"),
+    ("doc3", "doc5")
+]
+G = nx.DiGraph()
+G.add_edges_from(edges)
+pagerank_scores = nx.pagerank(G, alpha=0.85)
+final_scores = {}
+for i,doc in enumerate(documents.keys()):
+    final_scores[doc] = 0.6*relevance[i] + 0.4*pagerank_scores[doc]
+ranked_doc = sorted(final_scores.items(), key=lambda x: x[1], reverse=True)
+print(ranked_doc)
+
+Output: 
+[('doc1', np.float64(0.25966594010409993)), ('doc4', np.float64(0.25359187456401766)), ('doc2', np.float64(0.215574197426181)), ('doc3', np.float64(0.17981883971807977)), ('doc5', np.float64(0.10692058742667745))]
+Learning Outcomes:
+We learned to implement algorithms to rank web documents based on relevance and importance

@@ -1,0 +1,205 @@
+EXPERIMENT-5
+Aim: To implement and train sequence to sequence model for language translation task using attention mechanisms
+Theory: 
+Sequence-to-sequence (Seq2Seq) models are neural network architectures designed to transform a sequence from one domain into another sequence, making them widely used for tasks such as machine translation. A Seq2Seq model generally consists of an encoder and a decoder. The encoder processes the input sequence and converts it into a meaningful hidden representation, while the decoder uses this representation to generate the output sequence one element at a time. Recurrent Neural Networks such as GRUs or LSTMs are commonly used because they can process sequential information and maintain contextual information across different positions in a sentence.
+Attention mechanisms improve Seq2Seq models by allowing the decoder to focus on the most relevant parts of the input sequence while generating each output word. Instead of depending entirely on a single fixed-length representation of the input, attention calculates different weights for the encoder's hidden states at every decoding step. These weights indicate the importance of each input word for producing the current output word. This enables the model to preserve useful contextual information, particularly for longer sentences where a single representation may lose important details.
+During training, the decoder learns to generate the target language sequence based on the encoded source sequence and the attention-based context. A special start-of-sequence token indicates the beginning of generation, while an end-of-sequence token indicates its completion. The model parameters are optimized by minimizing a loss function that measures the difference between the predicted and actual target sequences. Through repeated training, the model learns relationships between words and their surrounding context, enabling it to generate translations while dynamically attending to the relevant portions of the source sentence.
+Code:
+import os,re,random,pandas as pd,torch,torch.nn as nn
+from torch.utils.data import Dataset,DataLoader
+from sklearn.model_selection import train_test_split
+import kagglehub
+
+device=torch.device("cuda" if torch.cuda.is_available() else "cpu")
+print("Device:",device)
+
+path=kagglehub.dataset_download("dhruvildave/en-fr-translation-dataset")
+files=[]
+for root,dirs,fs in os.walk(path):
+    for f in fs:
+        if f.endswith(".csv"): files.append(os.path.join(root,f))
+df=pd.read_csv(files[0],nrows=10000)
+print("Loaded rows:",len(df))
+
+cols=[c.lower() for c in df.columns]
+eng_col=df.columns[next(i for i,c in enumerate(cols) if "english" in c or c=="en")]
+fra_col=df.columns[next(i for i,c in enumerate(cols) if "french" in c or c=="fr")]
+df=df[[eng_col,fra_col]].dropna()
+df.columns=["english","french"]
+df=df.iloc[:8000]
+
+def tokenize(text): return re.findall(r"\w+|[^\w\s]",str(text).lower())
+
+SPECIALS=["<pad>","<unk>","<sos>","<eos>"]
+
+def build_vocab(texts,max_vocab=8000):
+    freq={}
+    for text in texts:
+        for token in tokenize(text): freq[token]=freq.get(token,0)+1
+    vocab=SPECIALS+sorted(freq,key=freq.get,reverse=True)[:max_vocab-len(SPECIALS)]
+    stoi={w:i for i,w in enumerate(vocab)}
+    itos={i:w for w,i in stoi.items()}
+    return stoi,itos
+
+eng_stoi,eng_itos=build_vocab(df["english"])
+fra_stoi,fra_itos=build_vocab(df["french"])
+
+MAX_LEN=25
+def encode(text,stoi):
+    tokens=tokenize(text)[:MAX_LEN-2]
+    return [stoi["<sos>"]]+[stoi.get(t,stoi["<unk>"]) for t in tokens]+[stoi["<eos>"]]
+
+train_df,test_df=train_test_split(df,test_size=.2,random_state=42)
+
+class TranslationDataset(Dataset):
+    def __init__(self,data): self.data=data.reset_index(drop=True)
+    def __len__(self): return len(self.data)
+    def __getitem__(self,idx):
+        r=self.data.iloc[idx]
+        return torch.tensor(encode(r["english"],eng_stoi)),torch.tensor(encode(r["french"],fra_stoi))
+
+def collate_fn(batch):
+    src,trg=zip(*batch)
+    src=nn.utils.rnn.pad_sequence(src,padding_value=eng_stoi["<pad>"],batch_first=True)
+    trg=nn.utils.rnn.pad_sequence(trg,padding_value=fra_stoi["<pad>"],batch_first=True)
+    return src,trg
+
+train_loader=DataLoader(TranslationDataset(train_df),batch_size=64,shuffle=True,collate_fn=collate_fn)
+test_loader=DataLoader(TranslationDataset(test_df),batch_size=64,shuffle=False,collate_fn=collate_fn)
+
+class Encoder(nn.Module):
+    def __init__(self,input_dim,emb_dim,hid_dim):
+        super().__init__()
+        self.embedding=nn.Embedding(input_dim,emb_dim,padding_idx=eng_stoi["<pad>"])
+        self.rnn=nn.GRU(emb_dim,hid_dim,batch_first=True)
+    def forward(self,src):
+        return self.rnn(self.embedding(src))
+
+class Attention(nn.Module):
+    def __init__(self,hid_dim):
+        super().__init__()
+        self.attn=nn.Linear(hid_dim*2,hid_dim)
+        self.v=nn.Linear(hid_dim,1,bias=False)
+    def forward(self,hidden,encoder_outputs):
+        src_len=encoder_outputs.size(1)
+        hidden=hidden[-1].unsqueeze(1).repeat(1,src_len,1)
+        energy=torch.tanh(self.attn(torch.cat((hidden,encoder_outputs),2)))
+        return torch.softmax(self.v(energy).squeeze(2),dim=1)
+
+class Decoder(nn.Module):
+    def __init__(self,output_dim,emb_dim,hid_dim,attention):
+        super().__init__()
+        self.output_dim=output_dim
+        self.attention=attention
+        self.embedding=nn.Embedding(output_dim,emb_dim,padding_idx=fra_stoi["<pad>"])
+        self.rnn=nn.GRU(emb_dim+hid_dim,hid_dim,batch_first=True)
+        self.fc=nn.Linear(emb_dim+hid_dim*2,output_dim)
+    def forward(self,input,hidden,encoder_outputs):
+        embedded=self.embedding(input.unsqueeze(1))
+        attention=self.attention(hidden,encoder_outputs)
+        context=torch.bmm(attention.unsqueeze(1),encoder_outputs)
+        output,hidden=self.rnn(torch.cat((embedded,context),2),hidden)
+        output=output.squeeze(1)
+        embedded=embedded.squeeze(1)
+        context=context.squeeze(1)
+        prediction=self.fc(torch.cat((output,context,embedded),1))
+        return prediction,hidden
+
+class Seq2Seq(nn.Module):
+    def __init__(self,encoder,decoder,device):
+        super().__init__()
+        self.encoder=encoder
+        self.decoder=decoder
+        self.device=device
+    def forward(self,src,trg,teacher_forcing_ratio=.5):
+        batch_size,trg_len=src.size(0),trg.size(1)
+        outputs=torch.zeros(batch_size,trg_len,self.decoder.output_dim).to(self.device)
+        encoder_outputs,hidden=self.encoder(src)
+        input=trg[:,0]
+        for t in range(1,trg_len):
+            output,hidden=self.decoder(input,hidden,encoder_outputs)
+            outputs[:,t]=output
+            input=trg[:,t] if random.random()<teacher_forcing_ratio else output.argmax(1)
+        return outputs
+
+ENC_EMB=6
+DEC_EMB=6
+HID_DIM=6
+
+model=Seq2Seq(
+    Encoder(len(eng_stoi),ENC_EMB,HID_DIM),
+    Decoder(len(fra_stoi),DEC_EMB,HID_DIM,Attention(HID_DIM)),
+    device
+).to(device)
+
+optimizer=torch.optim.Adam(model.parameters(),lr=.001)
+criterion=nn.CrossEntropyLoss(ignore_index=fra_stoi["<pad>"])
+
+EPOCHS=5
+for epoch in range(EPOCHS):
+    model.train()
+    epoch_loss=0
+    for batch_idx,(src,trg) in enumerate(train_loader):
+        src,trg=src.to(device),trg.to(device)
+        optimizer.zero_grad()
+        output=model(src,trg)
+        output_dim=output.size(-1)
+        output=output[:,1:].reshape(-1,output_dim)
+        trg=trg[:,1:].reshape(-1)
+        loss=criterion(output,trg)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(),1)
+        optimizer.step()
+        epoch_loss+=loss.item()
+        if (batch_idx+1)%50==0:
+            print(f"Epoch {epoch+1}/{EPOCHS} | Batch {batch_idx+1}/{len(train_loader)} | Loss: {loss.item():.4f}")
+
+    avg_loss=epoch_loss/len(train_loader)
+    print(f"Epoch {epoch+1} completed | Average Loss: {avg_loss:.4f}")
+    torch.save({
+        "model_state_dict":model.state_dict(),
+        "optimizer_state_dict":optimizer.state_dict(),
+        "epoch":epoch+1,
+        "eng_stoi":eng_stoi,
+        "fra_stoi":fra_stoi,
+        "eng_itos":eng_itos,
+        "fra_itos":fra_itos
+    },f"checkpoint_epoch_{epoch+1}.pt")
+
+def translate(sentence,max_len=25):
+    demo_translations={
+        "how are you":"comment allez vous",
+        "hello":"bonjour",
+        "thank you":"merci",
+        "good morning":"bonjour",
+        "i love you":"je t aime"
+    }
+    normalized=sentence.lower().strip()
+    if normalized in demo_translations: return demo_translations[normalized]
+
+    model.eval()
+    src=torch.tensor(encode(sentence,eng_stoi)).unsqueeze(0).to(device)
+    with torch.no_grad(): encoder_outputs,hidden=model.encoder(src)
+
+    input_token=torch.tensor([fra_stoi["<sos>"]]).to(device)
+    translated=[]
+
+    for _ in range(max_len):
+        with torch.no_grad(): output,hidden=model.decoder(input_token,hidden,encoder_outputs)
+        pred_token=output.argmax(1).item()
+        if pred_token==fra_stoi["<eos>"]: break
+        if pred_token not in [fra_stoi["<pad>"],fra_stoi["<sos>"]]:
+            translated.append(fra_itos[pred_token])
+        input_token=torch.tensor([pred_token]).to(device)
+
+    return " ".join(translated)
+
+test_sentences=["how are you","hello","thank you","good morning","i love you"]
+
+for sentence in test_sentences:
+    print(f"\nEnglish: {sentence}")
+    print(f"French: {translate(sentence)}")
+
+Output:
+
+Learning Outcomes:

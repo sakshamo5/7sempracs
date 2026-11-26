@@ -1,0 +1,70 @@
+EXPERIMENT 1
+Objective:
+To provide students with hands on experience in applying data cleaning and pre-processing techniques for business analytics.
+Theory:
+Data cleaning and preprocessing are important steps in business analytics because raw data may contain missing values, duplicate records, incorrect data types, and outliers. In this experiment, the e-commerce sales dataset is cleaned by converting the order_date column into a proper date format, handling missing numerical values using the median and categorical values using the mode. Duplicate records are identified and removed to improve data quality.
+
+Implementation:
+import pandas as pd
+import numpy as np
+data=pd.read_csv("/content/ecommerce_sales_analytics_5000.csv")
+display(data.info())
+data['order_date'] = pd.to_datetime(data['order_date'])
+print("\nData types after converting 'order_date':")
+display(data.info())
+print("\nMissing values before handling:")
+display(data.isnull().sum())
+numerical_cols = data.select_dtypes(include=np.number).columns
+categorical_cols = data.select_dtypes(include='object').columns
+for col in numerical_cols:
+    if data[col].isnull().any():
+        data[col] = data[col].fillna(data[col].median())
+for col in categorical_cols:
+    if data[col].isnull().any():
+        data[col] = data[col].fillna(data[col].mode()[0])
+print("\nMissing values after handling:")
+display(data.isnull().sum())
+duplicates_before = data.duplicated().sum()
+print(f"Number of duplicate rows before dropping: {duplicates_before}")
+data.drop_duplicates(inplace=True)
+duplicates_after = data.duplicated().sum()
+print(f"Number of duplicate rows after dropping: {duplicates_after}")
+print("\nShape of DataFrame after preprocessing:", data.shape)
+print("\nFirst 5 rows of the preprocessed DataFrame:")
+display(data.head())
+import matplotlib.pyplot as plt
+import seaborn as sns
+numerical_cols = data.select_dtypes(include=np.number).columns.tolist()
+print("Numerical columns identified for outlier detection:", numerical_cols)
+if 'order_id' in numerical_cols:
+    numerical_cols.remove('order_id')
+if 'customer_id' in numerical_cols:
+    numerical_cols.remove('customer_id')
+print("Numerical columns used for outlier detection:", numerical_cols)
+def detect_outliers_iqr(df, col):
+    Q1 = df[col].quantile(0.25)
+    Q3 = df[col].quantile(0.75)
+    IQR = Q3 - Q1
+    lower_bound = Q1 - 1.5 * IQR
+    upper_bound = Q3 + 1.5 * IQR
+    outliers = df[(df[col] < lower_bound) | (df[col] > upper_bound)]
+    return outliers
+all_outliers = pd.DataFrame()
+for col in numerical_cols:
+    outliers = detect_outliers_iqr(data, col)
+    if not outliers.empty:
+        print(f"\nOutliers detected in '{col}': {len(outliers)} rows")
+        display(outliers[[col]].head())
+        outliers['outlier_feature'] = col
+        all_outliers = pd.concat([all_outliers, outliers])
+    else:
+        print(f"No outliers detected in '{col}'.")
+if not all_outliers.empty:
+    print(f"\nTotal unique rows identified as outliers: {all_outliers.drop_duplicates().shape[0]}")
+else:
+    print("No outliers found in any numerical columns.")
+
+Output:
+
+Learning Outcomes:
+ We learned to clean, preprocess, and identify outliers in business data.

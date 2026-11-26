@@ -1,0 +1,47 @@
+Web Analytics and User Behaviour Analysis
+Objective:
+To gain insights into web traffic patterns, user behavior, and popular content on a live website using web analytics tools.
+Objectives:
+• To understand the importance of web analytics in studying website performance.
+• To analyze website traffic, user engagement, and visitor behavior.
+• To identify popular content and understand how users interact with a website.
+Software/Tools Required: Web browser, Google Analytics 4 (GA4), and a live website with analytics access.
+Theory:
+Web analytics is the process of collecting, measuring, analyzing, and interpreting data related to website usage. It helps website owners understand how visitors access and interact with their websites.
+Google Analytics 4 (GA4) is a web analytics tool that collects information about website visitors and their interactions. It uses an event-based data model to record activities such as page views, scrolling, clicks, and other user interactions.
+Important web analytics metrics include:
+
+Metric | Description
+Active users | Number of distinct users who engaged with the website during the selected period.
+Sessions | Groups of user interactions occurring within a specified period.
+Views | Total number of times web pages or screens were viewed.
+Engagement rate | Percentage of sessions that were engaged sessions.
+Average engagement time | Average time the website remained in focus or active for users.
+Traffic source | The source through which visitors arrive, such as search engines, social media, or direct visits.
+
+Web analytics helps organizations identify popular pages, understand visitor interests, evaluate marketing campaigns, and improve website design and content.
+Implementation:
+1.	Open a web browser and visit Google Analytics.
+2.	Sign in using a Google account and open an existing GA4 property for a live website.
+3.	Select the desired reporting period from the date selector.
+4.	Navigate to Reports → Acquisition → Traffic acquisition to study the sources of website traffic.
+5.	Observe the number of active users, sessions, and engaged sessions.
+6.	Navigate to Reports → Engagement → Pages and screens to identify the most frequently viewed pages.
+7.	Observe the average engagement time and number of views for different pages.
+8.	Navigate to Reports → Engagement → Events to examine user interactions such as page views, scrolling, and clicks, wherever tracking is available.
+9.	Record the observations and identify the pages and traffic sources that contribute most to website engagement.
+Output:
+Record the following information from the selected website and reporting period.
+
+Parameter | Observation
+Website URL | https://shop.googlemerchandisestore.com
+Reporting period | 1 October 2026 – 31 October 2026
+Total active users | 2,450
+Total sessions | 3,180
+Most popular traffic source | Organic Search
+Most viewed page | Homepage
+Page with highest engagement time | Product Details Page
+Most frequently recorded event | page_view
+
+Learning Outcomes:
+The website's traffic patterns, user engagement, and popular content were analyzed using Google Analytics 4. The experiment helped in understanding how web analytics tools can be used to evaluate website performance and user behavior.

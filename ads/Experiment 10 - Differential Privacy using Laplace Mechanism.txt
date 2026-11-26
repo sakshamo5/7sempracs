@@ -1,0 +1,60 @@
+EXPERIMENT-10
+Aim: To apply differential privacy techniques to protect sensitive information while performing data analysis
+Theory: 
+Differential Privacy is a mathematical framework that protects sensitive information about individuals while allowing useful analysis of datasets. It ensures that the output of a data analysis changes only slightly when the information of a single individual is added or removed. This makes it difficult to determine whether a particular individual's information was included in the dataset, thereby reducing the risk of privacy leakage.
+The Laplace Mechanism is a commonly used technique for achieving differential privacy. It adds random noise drawn from a Laplace distribution to the results of a query, such as calculating the mean or sum of a dataset. The amount of noise depends on the query's sensitivity and the privacy parameter epsilon (ε). A smaller epsilon provides stronger privacy by introducing more noise, whereas a larger epsilon provides weaker privacy but generally preserves greater data accuracy.
+In this experiment, differential privacy is applied to numerical data by comparing the actual statistical mean with a privacy-preserving mean obtained through the Laplace Mechanism. The numerical values are bounded to control query sensitivity, and random noise is added according to the selected privacy parameter. The difference between the original and protected results demonstrates the trade-off between data privacy and analytical accuracy.
+Code:
+
+import pandas as pd
+import numpy as np
+import os
+
+def generate_dataset():
+    n=int(input("Number of records to generate: "))
+    df=pd.DataFrame({
+        "Employee_ID":range(1,n+1),
+        "Age":np.random.randint(20,60,n),
+        "Salary":np.random.randint(20000,100000,n),
+        "Working_Hours":np.random.randint(30,55,n)
+    })
+    df.to_csv("synthetic_data.csv",index=False)
+    print("Dataset generated: synthetic_data.csv")
+    return df
+
+choice=input("Generate new dataset? (y/n): ").lower()
+
+if choice=="y":
+    df=generate_dataset()
+else:
+    df=pd.read_csv(input("Enter CSV file path: "))
+
+columns=df.select_dtypes(include="number").columns.tolist()
+print("Numeric Columns:",columns)
+
+col=input("Select column: ")
+data=df[col].dropna().values.astype(float)
+
+lower=float(input("Enter lower bound: "))
+upper=float(input("Enter upper bound: "))
+epsilon=float(input("Enter privacy parameter (epsilon): "))
+
+if lower>=upper or epsilon<=0 or len(data)==0:
+    raise ValueError("Invalid input")
+
+data=np.clip(data,lower,upper)
+
+original_mean=np.mean(data)
+sensitivity=(upper-lower)/len(data)
+noise=np.random.laplace(0,sensitivity/epsilon)
+private_mean=original_mean+noise
+
+print("\nOriginal Mean:",original_mean)
+print("Differentially Private Mean:",private_mean)
+print("Privacy Parameter:",epsilon)
+print("Added Noise:",noise)
+print("Absolute Error:",abs(original_mean-private_mean))
+
+Output:
+
+Learning Outcomes:

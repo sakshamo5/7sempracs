@@ -1,0 +1,30 @@
+EXPERIMENT 1
+Objective:
+To understand the Jaccard Similarity measure and implement it to compare sets, useful in various data analysis tasks
+Implementation:
+
+from sklearn.metrics import jaccard_score
+
+y_true = [1, 1, 1, 0, 0]
+y_pred = [0, 1, 1, 1, 1]
+
+similarity = jaccard_score(y_true, y_pred, average='binary')
+
+print(f"Jaccard Similarity : {similarity:.2f}")
+
+from nltk.metrics.distance import jaccard_distance
+
+A = set(["apple", "banana", "cherry"])
+B = set(["banana", "cherry", "date", "fig"])
+
+distance = jaccard_distance(A, B)
+
+print(f"Jaccard Distance : {distance:.2f}")
+
+similarity = 1 - distance
+
+print(f"Jaccard Similarity from distance: {similarity:.2f}")
+Output:
+
+Learning Outcomes:
+We learned to implement Jaccard Similarity to compare sets.
